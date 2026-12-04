@@ -22,6 +22,7 @@
 <form id="profile-form" class="form-grid">
 <div class="group full"><label for="name">Full name</label><input class="field" id="name" name="name" autocomplete="name" required maxlength="100" placeholder="Your name"></div>
 <div class="group full"><label for="college">College / university</label><select class="field" id="college" name="college" required><option value="">Select your institution</option></select></div>
+<div class="group full hidden" id="other-college-group"><label for="other-college">Enter your college / university name</label><input class="field" id="other-college" type="text" maxlength="150" placeholder="Type your institution name"></div>
 <div class="group"><label for="joining">Joining year</label><input class="field" id="joining" name="joiningYear" type="number" min="1950" max="2035" required placeholder="e.g. 2022"></div>
 <div class="group"><label for="graduating">Graduating year</label><input class="field" id="graduating" name="graduatingYear" type="number" min="1950" max="2040" required placeholder="e.g. 2026"></div>
 <div class="group full"><label for="linkedin">LinkedIn profile URL</label><input class="field" id="linkedin" name="linkedin" type="url" required placeholder="https://www.linkedin.com/in/your-profile/"><span class="hint">Use your own public LinkedIn profile URL. We do not import or scrape LinkedIn data.</span></div>
@@ -41,23 +42,40 @@ institutions.forEach(i=>{
  $("college").add(new Option(i.code?i.name+" ("+i.code+")":i.name,i.name));
  $("filter-college").add(new Option(i.name,i.name));
 });
+$("college").add(new Option("Other","__other__"));
+$("college").addEventListener("change",()=>{
+ const isOther=$("college").value==="__other__";
+ $("other-college-group").classList.toggle("hidden",!isOther);
+ $("other-college").required=isOther;
+ if(!isOther)$("other-college").value="";
+});
 function validLinkedIn(value){try{const u=new URL(value);return (u.hostname==="linkedin.com"||u.hostname==="www.linkedin.com")&&u.pathname.startsWith("/in/");}catch{return false;}}
-function goToProfile(){ $("profile").scrollIntoView({behavior:"smooth"}); }
+function goToProfile(){ $("profile").classList.remove("hidden");$("directory").classList.add("hidden");$("profile").scrollIntoView({behavior:"smooth"}); }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function renderDirectory(){
+ const customNames=[...new Set(profiles.map(p=>p.college))].filter(n=>!institutions.some(i=>i.name===n)).sort((a,b)=>a.localeCompare(b));
+ const currentFilter=$("filter-college").value;
+ $("filter-college").innerHTML='<option value="">All institutions</option>';
+ institutions.forEach(i=>$("filter-college").add(new Option(i.name,i.name)));
+ customNames.forEach(n=>$("filter-college").add(new Option(n,n)));
+ $("filter-college").value=currentFilter;
  const q=$("search").value.trim().toLowerCase(),college=$("filter-college").value;
  const matches=profiles.filter(p=>(!q||(p.name+" "+p.college).toLowerCase().includes(q))&&(!college||p.college===college));
  $("profiles").innerHTML=matches.length?matches.map(p=>'<article class="profile"><h3>'+escapeHtml(p.name)+'</h3><p>'+escapeHtml(p.college)+'<br>'+p.joiningYear+' — '+p.graduatingYear+'</p><a href="'+escapeHtml(p.linkedin)+'" target="_blank" rel="noopener noreferrer">View LinkedIn profile ↗</a></article>').join(""):'<div class="empty">No member profiles yet. When people create profiles, they will appear here.</div>';
 }
-function showDirectory(){ $("directory").classList.remove("hidden");$("directory-nav").classList.remove("hidden");$("profile-nav").textContent="Edit profile";$("nav-action").textContent="Edit profile";$("nav-action").onclick=goToProfile; }
+function showDirectory(){ $("profile").classList.add("hidden");$("directory").classList.remove("hidden");$("directory-nav").classList.remove("hidden");$("profile-nav").textContent="Edit profile";$("nav-action").textContent="Edit profile";$("nav-action").onclick=goToProfile;renderDirectory();$("directory").scrollIntoView({behavior:"smooth",block:"start"}); }
 function loadOwnProfile(){
  const own=JSON.parse(localStorage.getItem("alumniconnect-own-profile")||"null");
  if(!own)return;
- $("name").value=own.name;$("college").value=own.college;$("joining").value=own.joiningYear;$("graduating").value=own.graduatingYear;$("linkedin").value=own.linkedin;
+ $("name").value=own.name;
+ if(institutions.some(i=>i.name===own.college))$("college").value=own.college;else{$("college").value="__other__";$("other-college-group").classList.remove("hidden");$("other-college").required=true;$("other-college").value=own.college;}
+ $("joining").value=own.joiningYear;$("graduating").value=own.graduatingYear;$("linkedin").value=own.linkedin;
  $("profile-heading").textContent="Your profile";$("save-button").textContent="Update profile";showDirectory();
 }
 $("profile-form").addEventListener("submit",e=>{
  e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget).entries());
+ if(data.college==="__other__"){data.college=data.otherCollege?.trim()||$("other-college").value.trim();if(!data.college){alert("Enter your college or university name.");$("other-college").focus();return;}}
+ delete data.otherCollege;
  data.joiningYear=Number(data.joiningYear);data.graduatingYear=Number(data.graduatingYear);
  if(data.graduatingYear<data.joiningYear){alert("Graduating year must be the same as or later than joining year.");return;}
  if(!validLinkedIn(data.linkedin)){alert("Enter a valid LinkedIn profile URL in the format linkedin.com/in/your-profile.");return;}
@@ -65,7 +83,7 @@ $("profile-form").addEventListener("submit",e=>{
  if(own){profiles=profiles.filter(p=>p.linkedin!==own.linkedin);}
  profiles=profiles.filter(p=>p.linkedin!==data.linkedin);profiles.push(data);
  localStorage.setItem("alumniconnect-own-profile",JSON.stringify(data));localStorage.setItem(STORAGE_KEY,JSON.stringify(profiles));
- $("profile-heading").textContent="Your profile";$("save-button").textContent="Update profile";showDirectory();renderDirectory();
+ $("profile-heading").textContent="Your profile";$("save-button").textContent="Update profile";showDirectory();
 });
 $("search").addEventListener("input",renderDirectory);$("filter-college").addEventListener("change",renderDirectory);
 loadOwnProfile();renderDirectory();
