@@ -136,7 +136,13 @@ async function loadOwnProfile() {
   try {
     ownProfile = await api("/api/profiles?me=1");
     const p = ownProfile.profile;
-    if (!p) return;
+    if (!p) {
+      $("profile-heading").textContent = "Create your profile";
+      $("save-button").textContent = "Save profile";
+      return;
+    }
+    $("profile-heading").textContent = "Your profile";
+    $("save-button").textContent = "Update profile";
     $("name").value = p.full_name;
     if (institutions.some(i => i.name === p.college)) $("college").value = p.college;
     else {
