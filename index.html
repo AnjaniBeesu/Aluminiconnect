@@ -14,9 +14,9 @@
 </head>
 <body>
 <div class="topline"></div>
-<header><div class="shell nav"><a class="brand" href="#"><span class="mark">A.</span><span>AlumniConnect<small>TELANGANA</small></span></a><div class="nav-right"><a href="#profile" id="profile-nav">Create profile</a><a href="#directory" id="directory-nav" class="hidden">Directory</a><button class="btn primary" id="nav-action" onclick="goToProfile()">Create your profile</button></div></div></header>
+<header><div class="shell nav"><a class="brand" href="#"><span class="mark">A.</span><span>AlumniConnect<small>TELANGANA</small></span></a><div class="nav-right"><a href="#directory" id="directory-nav" class="hidden" onclick="goToDirectory(event)">Directory</a><button class="btn primary" id="nav-action" onclick="goToProfile()">Create your profile</button></div></div></header>
 <main class="shell">
-<section class="hero"><div class="eyebrow">Telangana alumni network</div><h1>Start with your<br>own profile.</h1><p>A straightforward alumni directory for people connected to colleges and universities across Telangana. Create your profile first. Once members add their details, you can find and connect with them.</p></section>
+<section class="hero"><div class="eyebrow">Telangana alumni network</div><h1>AlumniConnect.</h1><p>One network for graduates and students across Telangana. Discover alumni, explore where they studied, and connect through their professional profiles.</p></section>
 <section class="section" id="profile"><div class="section-head"><div><div class="eyebrow">Step 01</div><h2 id="profile-heading">Create your profile</h2><p>Only the information needed to identify your alumni background and LinkedIn profile.</p></div></div>
 <div class="panel"><div class="notice">Your profile is opt-in. This version saves it in this browser only; it is not yet shared with other users. A shared directory requires a backend and account system.</div>
 <form id="profile-form" class="form-grid">
@@ -51,6 +51,7 @@ $("college").addEventListener("change",()=>{
 });
 function validLinkedIn(value){try{const u=new URL(value);return (u.hostname==="linkedin.com"||u.hostname==="www.linkedin.com")&&u.pathname.startsWith("/in/");}catch{return false;}}
 function goToProfile(){ $("profile").classList.remove("hidden");$("directory").classList.add("hidden");$("profile").scrollIntoView({behavior:"smooth"}); }
+function goToDirectory(event){if(event)event.preventDefault();$("profile").classList.add("hidden");$("directory").classList.remove("hidden");renderDirectory();$("directory").scrollIntoView({behavior:"smooth",block:"start"});}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function renderDirectory(){
  const customNames=[...new Set(profiles.map(p=>p.college))].filter(n=>!institutions.some(i=>i.name===n)).sort((a,b)=>a.localeCompare(b));
@@ -63,7 +64,7 @@ function renderDirectory(){
  const matches=profiles.filter(p=>(!q||(p.name+" "+p.college).toLowerCase().includes(q))&&(!college||p.college===college));
  $("profiles").innerHTML=matches.length?matches.map(p=>'<article class="profile"><h3>'+escapeHtml(p.name)+'</h3><p>'+escapeHtml(p.college)+'<br>'+p.joiningYear+' — '+p.graduatingYear+'</p><a href="'+escapeHtml(p.linkedin)+'" target="_blank" rel="noopener noreferrer">View LinkedIn profile ↗</a></article>').join(""):'<div class="empty">No member profiles yet. When people create profiles, they will appear here.</div>';
 }
-function showDirectory(){ $("profile").classList.add("hidden");$("directory").classList.remove("hidden");$("directory-nav").classList.remove("hidden");$("profile-nav").textContent="Edit profile";$("nav-action").textContent="Edit profile";$("nav-action").onclick=goToProfile;renderDirectory();$("directory").scrollIntoView({behavior:"smooth",block:"start"}); }
+function showDirectory(){ $("profile").classList.add("hidden");$("directory").classList.remove("hidden");$("directory-nav").classList.remove("hidden");$("nav-action").textContent="Edit profile";$("nav-action").onclick=goToProfile;renderDirectory();$("directory").scrollIntoView({behavior:"smooth",block:"start"}); }
 function loadOwnProfile(){
  const own=JSON.parse(localStorage.getItem("alumniconnect-own-profile")||"null");
  if(!own)return;
