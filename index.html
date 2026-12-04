@@ -91,17 +91,16 @@ function setAuthMode(signup) {
   $("account-submit").classList.remove("hidden");
 }
 async function token() {
-  // Neon Auth's browser client exposes the signed JWT through getJWTToken().
-  // getSession() confirms the cookie session; the session cookie itself is not a JWT.
-  let jwt = await auth.getJWTToken();
-  if (!jwt) {
-    const session = await auth.getSession();
-    if (session.error || !session.data?.user) {
-      throw new Error("Your session has expired. Please sign in again.");
-    }
-    jwt = await auth.getJWTToken();
+  // The vanilla createAuthClient() returns the Better Auth adapter, not the
+  // Neon wrapper object. Read the JWT from the session response instead.
+  const result = await auth.getSession();
+  if (result.error || !result.data?.user) {
+    throw new Error("Your session has expired. Please sign in again.");
   }
-  if (!jwt) throw new Error("Your session could not be refreshed. Please sign in again.");
+  const jwt = result.data?.session?.access_token;
+  if (!jwt) {
+    throw new Error("Your sign-in session did not provide an access token. Please sign out and sign in again.");
+  }
   return jwt;
 }
 async function api(url, options={}) {
