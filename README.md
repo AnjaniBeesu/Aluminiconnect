@@ -26,3 +26,16 @@ This is a front-end demonstration, not a production alumni platform. It has no r
 - Privacy: profile visibility controls; contact details hidden by default
 - Integrations: approved LinkedIn sign-in/API where eligible, never scraping
 - Operations: moderated opportunity and event submissions, RSVP service, and payment provider for donations
+
+
+## Alumni data import (no Neon required for preparing data)
+
+The repository includes a CSV normalization pipeline for alumni data that has been supplied by the institution or by the people represented in it. It covers the same institution names used in the existing college dropdown.
+
+```bash
+node scripts/import-alumni-csv.mjs data/alumni-import-template.csv
+```
+
+The importer validates LinkedIn profile URL format, requires an explicit `permission=yes` value, matches college names against `data/institutions.json`, removes duplicate profile URLs, and leaves unknown branch/year/company/location values blank. It writes a normalized JSON file to `public/data/alumni.json`.
+
+**LinkedIn limitation:** this project does not automate LinkedIn login, scrape profile pages, evade rate limits, or collect member data without permission. LinkedIn profile URLs are identifiers supplied in the input file; the importer does not fetch their pages. Use a LinkedIn-authorized integration or data provided with appropriate permission. This is a data-preparation pipeline, not a live LinkedIn crawler.
