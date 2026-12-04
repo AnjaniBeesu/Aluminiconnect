@@ -91,9 +91,18 @@ function setAuthMode(signup) {
   $("account-submit").classList.remove("hidden");
 }
 async function token() {
-  const result = await auth.token();
-  if (result.error || !result.data?.token) throw new Error(result.error?.message || "Please sign in again.");
-  return result.data.token;
+  // Neon Auth's browser client exposes the signed JWT through getJWTToken().
+  // getSession() confirms the cookie session; the session cookie itself is not a JWT.
+  let jwt = await auth.getJWTToken();
+  if (!jwt) {
+    const session = await auth.getSession();
+    if (session.error || !session.data?.user) {
+      throw new Error("Your session has expired. Please sign in again.");
+    }
+    jwt = await auth.getJWTToken();
+  }
+  if (!jwt) throw new Error("Your session could not be refreshed. Please sign in again.");
+  return jwt;
 }
 async function api(url, options={}) {
   const jwt = await token();
@@ -271,9 +280,12 @@ $("profile-form").addEventListener("submit", async e => {
   try {
     await api("/api/profiles",{method:"POST",body:JSON.stringify(data)});
     await loadOwnProfile();
+    preferredCollegeFilter = $("college").value === "__other__" ? $("other-college").value.trim() : $("college").value;
     await refreshDirectory();
     $("profile-heading").textContent = "Your profile";
     $("save-button").textContent = "Update profile";
+    // Close the editor after a successful save and return the member to the directory.
+    goToDirectory();
     alert("Your profile has been saved.");
   } catch (error) { alert(error.message); }
   finally { $("save-button").disabled = false; $("save-button").textContent = ownProfile?.profile ? "Update profile" : "Save profile"; }
